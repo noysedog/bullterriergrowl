@@ -1,0 +1,17 @@
+#!/bin/bash
+# Helper di SOLA LETTURA eseguito come root via sudo. Accetta solo sottocomandi fissi.
+set -euo pipefail
+unset BASH_ENV ENV
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+case "${1:-}" in
+  events)
+    case "${2:-today}" in
+      recent|this-hour|today|yesterday|this-week|this-month|boot) ;;
+      *) echo "intervallo non valido" >&2; exit 2 ;;
+    esac
+    /usr/sbin/ausearch --format raw -ts "${2:-today}" || [ $? -eq 1 ]   # rc=1 -> nessun risultato
+    ;;
+  rules)  /usr/sbin/auditctl -l ;;
+  status) /usr/sbin/auditctl -s ;;
+  *) echo "uso: $0 events <intervallo> | rules | status" >&2; exit 2 ;;
+esac

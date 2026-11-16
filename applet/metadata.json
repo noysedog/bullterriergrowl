@@ -1,0 +1,7 @@
+{
+  "uuid": "auditd-monitor@parrot",
+  "name": "Audit Monitor",
+  "description": "Eventi auditd ad alto impatto sulla sicurezza",
+  "version": "1.0",
+  "max-instances": 1
+}
