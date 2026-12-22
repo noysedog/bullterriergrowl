@@ -52,9 +52,8 @@ removal but the install touches system-wide state.
 
 ## Security
 
-Do not open a public issue for security vulnerabilities. Email the maintainers (see
-repository GitHub profile) with "SECURITY" in the subject, or use GitHub's private
-vulnerability reporting if enabled. Include a PoC and the commit range you tested.
+Do not open a public issue for security vulnerabilities. See [SECURITY.md](SECURITY.md)
+for the full disclosure policy, supported versions, scope, and response timeline.
 
 ## License
 

@@ -126,9 +126,56 @@ The installer runs in order:
 As a regular user (NOT root):
 ```bash
 ./install.sh             # copies the applet into ~/.local/share/cinnamon/applets/
-sudo ./install-root.sh   # sudo helper for the legacy M0 audit poller
 ```
+
 Then add the "Audit Monitor" applet from the Cinnamon panel (`Alt+F2`, `r`, Enter to reload).
+
+### 4. Sudoers rule for the legacy audit poller (optional)
+
+The applet also keeps a legacy audit-event path based on `audit-viewer-helper`, a small
+root-owned helper that reads `/var/log/audit/audit.log` on behalf of the desktop user.
+To use it, the user must be allowed to run **only** that helper with `sudo`, with no
+password prompt.
+
+`install-root.sh` sets this up safely:
+
+```bash
+sudo ./install-root.sh
+```
+
+What it does, step by step:
+
+1. Verifies `/usr`, `/usr/local` and `/usr/local/libexec` are owned by `root` and not
+   group/world-writable (refuses to proceed otherwise, to prevent helper substitution).
+2. Installs `audit-viewer-helper` at `/usr/local/libexec/audit-viewer-helper`
+   (`root:root 0755`).
+3. Creates `/etc/sudoers.d/audit-viewer` (`root:root 0440`) with an **explicit
+   allow-list** of sub-commands — no wildcards:
+   ```
+   <your-user> ALL=(root) NOPASSWD: \
+       /usr/local/libexec/audit-viewer-helper events recent, \
+       /usr/local/libexec/audit-viewer-helper events this-hour, \
+       /usr/local/libexec/audit-viewer-helper events today, \
+       /usr/local/libexec/audit-viewer-helper events yesterday, \
+       /usr/local/libexec/audit-viewer-helper events this-week, \
+       /usr/local/libexec/audit-viewer-helper events this-month, \
+       /usr/local/libexec/audit-viewer-helper events boot, \
+       /usr/local/libexec/audit-viewer-helper rules, \
+       /usr/local/libexec/audit-viewer-helper status
+   ```
+4. Runs `visudo -cf` on the generated file **before** installing it, so a syntax
+   error can never lock you out of `sudo`.
+5. Prints the resulting `sudo -l` entries for your user so you can double-check.
+
+The granted commands are read-only queries against the audit log and rule set. They
+do **not** allow modifying auditd, running arbitrary code as root, or spawning a
+shell. If you do not want the legacy poller at all, just skip this step — the main
+pipeline (M1→M6) does not need it.
+
+To remove the rule later:
+```bash
+sudo rm /etc/sudoers.d/audit-viewer /usr/local/libexec/audit-viewer-helper
+```
 
 ## Daily use
 
@@ -174,6 +221,11 @@ sudo ./uninstall-all.sh --purge-all  # also wipes data, keys, backups
 Then remove the applet from the Cinnamon panel or:
 ```bash
 rm -rf ~/.local/share/cinnamon/applets/auditd-monitor@parrot ~/.local/share/audit-monitor
+```
+
+If you installed the legacy sudoers rule with `install-root.sh`, remove it too:
+```bash
+sudo rm /etc/sudoers.d/audit-viewer /usr/local/libexec/audit-viewer-helper
 ```
 
 ## Tests
