@@ -41,11 +41,67 @@ backup daily ─→ /var/backups/auditd-applet/
 
 ### 1. Chiave API
 
-Metti la chiave in `docs/api.key` nel formato:
+Il modulo IOC sync richiede una **Auth Key abuse.ch** gratuita per scaricare i feed
+URLhaus, ThreatFox e Feodo Tracker.
+
+**1a. Ottenere la chiave** (una tantum, ~2 minuti):
+
+1. Vai su <https://auth.abuse.ch/> e registrati con la tua email.
+2. Conferma la mail di attivazione.
+3. Apri **"My Account" → "Auth-Key"** e copia la stringa esadecimale. È la tua chiave
+   personale — trattala come una password, non committarla e non condividerla.
+
+**1b. Mettere la chiave nel repository**:
+
+Crea il file `docs/api.key` (la cartella `docs/` è già in `.gitignore`, quindi la chiave
+non finirà mai in un commit) con questo formato esatto:
+
 ```
-abuse: <la-tua-chiave>
+abuse: 1234567890abcdef1234567890abcdef1234567890abcdef
 ```
-L'installer la copia in `/etc/auditd-applet/ioc-source.conf` con permessi `0640 root:audapp`.
+
+- Il prefisso `abuse:` è obbligatorio (futuri provider useranno il proprio prefisso).
+- Una chiave per riga. Righe vuote e righe che iniziano con `#` sono ignorate.
+- I permessi di `docs/api.key` non sono critici — l'installer scrive la copia di
+  produzione con utente e mode corretti.
+
+**1c. Cosa fa l'installer con la chiave**:
+
+`install-all.sh` copia `docs/api.key` in `/etc/auditd-applet/ioc-source.conf` con
+permessi `0640 root:audapp`. Da quel momento solo l'utente `audapp` (tramite
+`audapp-ioc-sync.service`) e root possono leggerla.
+
+**1d. Rotazione della chiave**:
+
+Se devi ruotarla (es. sospetto leak):
+
+```bash
+# 1. revoca la vecchia chiave su https://auth.abuse.ch/ → "Auth-Key" → "Regenerate"
+# 2. aggiorna il file locale
+echo "abuse: <nuova-chiave>" | sudo tee /etc/auditd-applet/ioc-source.conf
+sudo chown root:audapp /etc/auditd-applet/ioc-source.conf
+sudo chmod 0640 /etc/auditd-applet/ioc-source.conf
+
+# 3. forza un sync immediato per verificare
+sudo systemctl start audapp-ioc-sync.service
+sudo journalctl -u audapp-ioc-sync.service -n 20 --no-pager
+```
+
+**1e. Verifica che funzioni**:
+
+```bash
+# controlla che il file sia leggibile solo da root e audapp
+sudo ls -l /etc/auditd-applet/ioc-source.conf
+# -rw-r----- 1 root audapp 72 ... /etc/auditd-applet/ioc-source.conf
+
+# forza un sync e guarda il journal
+sudo systemctl start audapp-ioc-sync.service
+sudo journalctl -u audapp-ioc-sync.service -n 20 --no-pager
+# atteso: righe tipo "urlhaus: fetched N indicators", "threatfox: fetched N", "feodo: fetched N"
+```
+
+Se vedi `401 Unauthorized` la chiave è sbagliata o revocata. Se vedi `403 Forbidden`
+probabilmente sei rate-limited; aspetta 15 minuti e riprova.
 
 ### 2. Installazione completa (M1 → M6)
 
