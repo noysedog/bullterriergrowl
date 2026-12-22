@@ -1,0 +1,50 @@
+docs/
+# --- Segreti e configurazione locale ---
+.env
+.env.*
+*.key
+*.pem
+*.token
+secrets/
+config.local.*
+*.local.json
+
+# --- Dati runtime: database, backup, log ---
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+backups/
+*.bak
+*.log
+logs/
+
+# --- Feed IOC scaricati (licenza e dimensione) ---
+iocs/
+feeds/
+*.ioc
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# --- Node (se userai strumenti JS) ---
+node_modules/
+
+# --- Editor e sistema ---
+.idea/
+.vscode/
+*~
+*.swp
+.DS_Store

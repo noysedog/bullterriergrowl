@@ -1,17 +1,32 @@
 #!/usr/bin/env python3
-"""Dashboard PyQt5 per gli eventi auditd ad alto impatto."""
-import collections, csv, datetime, os, re, sys, time
+"""Dashboard PyQt5 per gli eventi auditd ad alto impatto + tab Threat Intel (letta da snapshot.json)."""
+import collections, csv, datetime, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
 import auditlib as A
-from PyQt5.QtCore import Qt, QThread, pyqtSignal
+from PyQt5.QtCore import Qt, QThread, pyqtSignal, QFileSystemWatcher
 from PyQt5.QtGui import QBrush, QColor, QFont
 from PyQt5.QtWidgets import (QAbstractItemView, QAction, QApplication, QComboBox, QFileDialog, QLabel, QLineEdit,
-                             QMainWindow, QMessageBox, QPlainTextEdit, QSplitter, QTableWidget, QTableWidgetItem,
-                             QTabWidget, QToolBar, QVBoxLayout, QWidget)
+                             QMainWindow, QMessageBox, QPlainTextEdit, QPushButton, QSplitter, QTableWidget,
+                             QTableWidgetItem, QTabWidget, QToolBar, QVBoxLayout, QHBoxLayout, QWidget)
 
 RANGES = [("Ultimi 10 minuti", "recent"), ("Ora corrente", "this-hour"), ("Oggi", "today"),
           ("Ieri", "yesterday"), ("Questa settimana", "this-week"), ("Dal boot", "boot")]
 TXT = ["white", "white", "black", "white", "white"]
+
+SNAPSHOT_PATH = "/run/auditd-applet/snapshot.json"
+# colori threat (indipendenti da quelli audit per non confondere le scale)
+THREAT_COLORS = {"alta": "#e74c3c", "media": "#e67e22", "bassa": "#3498db"}
+THREAT_TXT    = {"alta": "white",   "media": "white",   "bassa": "white"}
+THREAT_SEV_RANK = {"alta": 2, "media": 1, "bassa": 0}
+
+
+def _fmt_ago(epoch):
+    if not epoch: return "mai"
+    s = max(0, int(time.time() - epoch))
+    if s < 60:   return f"{s} s fa"
+    if s < 3600: return f"{s//60} min fa"
+    if s < 86400: return f"{s//3600} h fa"
+    return f"{s//86400} gg fa"
 
 
 def fmt(t, full=False):
@@ -107,11 +122,36 @@ class Win(QMainWindow):
         lay.addWidget(self.status); lay.addWidget(self.ruletab)
         tabs.addTab(w, "Regole e stato")
 
+        # tab Threat intel (letto da snapshot.json, world-readable)
+        w = QWidget(); lay = QVBoxLayout(w)
+        top = QHBoxLayout()
+        self.threat_badges = QLabel(); self.threat_badges.setTextFormat(Qt.RichText)
+        top.addWidget(self.threat_badges, 1)
+        btn_refresh_threat = QPushButton("Aggiorna snapshot")
+        btn_refresh_threat.clicked.connect(self.load_threat)
+        top.addWidget(btn_refresh_threat)
+        lay.addLayout(top)
+        self.threat_status = QLabel(); self.threat_status.setTextFormat(Qt.RichText); self.threat_status.setWordWrap(True)
+        lay.addWidget(self.threat_status)
+        self.threat_table = mk_table(["Gravità", "Target", "IOC", "Conf", "Fonti",
+                                      "Malware/tag", "Primo visto", "Ultimo visto", "N"])
+        self.threat_detail = QPlainTextEdit(readOnly=True); self.threat_detail.setFont(QFont("monospace", 9))
+        sp = QSplitter(Qt.Vertical); sp.addWidget(self.threat_table); sp.addWidget(self.threat_detail); sp.setSizes([480, 220])
+        lay.addWidget(sp)
+        self.threat_table.currentCellChanged.connect(lambda r, c, pr, pc: self.show_threat_detail(r))
+        tabs.addTab(w, "Threat intel")
+        self._threat = None
+        # monitor del file snapshot: aggiorna in real-time senza polling
+        self._threat_watcher = QFileSystemWatcher([SNAPSHOT_PATH]) if os.path.exists(SNAPSHOT_PATH) else None
+        if self._threat_watcher:
+            self._threat_watcher.fileChanged.connect(lambda _p: self.load_threat())
+
         self.search.textChanged.connect(self.refill)
         self.minsev.currentIndexChanged.connect(self.refill)
         self.rng.currentIndexChanged.connect(self.load)
         self.table.currentCellChanged.connect(lambda r, c, pr, pc: self.show_detail(r))
         self.load()
+        self.load_threat()
 
     # ── caricamento ──
     def load(self):
@@ -230,6 +270,142 @@ class Win(QMainWindow):
             for c, it in enumerate(vals):
                 t.setItem(r, c, it)
         t.resizeColumnsToContents(); t.setSortingEnabled(True); t.sortByColumn(0, Qt.DescendingOrder)
+
+    # ── tab Threat intel ──
+    def load_threat(self):
+        try:
+            with open(SNAPSHOT_PATH, "r", encoding="utf-8") as f:
+                self._threat = json.load(f)
+            if self._threat.get("schema") != "auditd-applet.snapshot/1":
+                raise ValueError(f"schema sconosciuto: {self._threat.get('schema')}")
+        except FileNotFoundError:
+            self._threat = None
+            self.threat_badges.setText("<b>Threat intel</b> — snapshot assente in " + SNAPSHOT_PATH)
+            self.threat_status.setText("Controlla che auditd-applet sia installato e che "
+                                       "<code>audapp-matcher.timer</code> sia attivo.")
+            self.threat_table.setRowCount(0); self.threat_detail.clear()
+            return
+        except Exception as e:
+            self._threat = None
+            self.threat_badges.setText(f"<b>Threat intel</b> — errore lettura snapshot: {e}")
+            self.threat_table.setRowCount(0); self.threat_detail.clear()
+            return
+        # il watcher si "stacca" dopo il rename atomico del matcher: re-attach ad ogni load
+        if self._threat_watcher and SNAPSHOT_PATH not in self._threat_watcher.files():
+            self._threat_watcher.addPath(SNAPSHOT_PATH)
+        self._render_threat()
+
+    def _render_threat(self):
+        t = self._threat or {}
+        c = t.get("counts") or {}
+        health = t.get("health", "ok")
+        badges = "&nbsp;&nbsp;".join(
+            f"<span style='color:{THREAT_COLORS[s]};font-size:20px'>●</span> <b>{s}</b> {c.get(s, 0)}"
+            for s in ("alta", "media", "bassa"))
+        hflag = " &nbsp;·&nbsp; <span style='color:#e67e22'><b>⚠ DEGRADED</b></span>" if health != "ok" else ""
+        self.threat_badges.setText(badges + hflag)
+        sync = _fmt_ago(t.get("last_ioc_sync"))
+        run = _fmt_ago(t.get("last_match_run"))
+        self.threat_status.setText(
+            f"IOC sync: <b>{sync}</b>  &nbsp;·&nbsp;  matcher: <b>{run}</b>  &nbsp;·&nbsp;  "
+            f"alert nuovi urgenti (ultimi 5 min): <b>{t.get('new_urgent', 0)}</b>")
+        alerts = t.get("alerts", [])
+        self._threat_view = alerts
+        table = self.threat_table
+        table.setSortingEnabled(False)
+        table.setRowCount(len(alerts))
+        for r, a in enumerate(alerts):
+            sev = a.get("severity", "bassa")
+            rank = THREAT_SEV_RANK.get(sev, 0)
+            ioc = a.get("ioc") or {}
+            tgt = a.get("target") or {}
+            tgt_kind_sym = {"dst_ip": "→", "src_ip": "←", "domain": "@", "sha256": "#"}.get(tgt.get("kind"), "·")
+            tgt_text = f"{tgt_kind_sym} {tgt.get('value')}" if tgt.get("value") else "—"
+
+            sev_cell = NumItem(sev, rank)
+            sev_cell.setBackground(QBrush(QColor(THREAT_COLORS[sev])))
+            sev_cell.setForeground(QBrush(QColor(THREAT_TXT[sev])))
+            f = sev_cell.font(); f.setBold(True); sev_cell.setFont(f)
+            sev_cell.setTextAlignment(Qt.AlignCenter)
+            sev_cell.setData(Qt.UserRole, r)                    # index su _threat_view
+
+            ioc_text = f"{ioc.get('type', '?')}  {ioc.get('value', '?')}"
+            malw = ioc.get("malware") or ""
+            cells = [
+                sev_cell,
+                QTableWidgetItem(tgt_text),
+                QTableWidgetItem(ioc_text),
+                NumItem(str(ioc.get("confidence", "?")), ioc.get("confidence") or 0),
+                NumItem(str(ioc.get("sources", "?")), ioc.get("sources") or 0),
+                QTableWidgetItem(malw),
+                NumItem(fmt(a.get("first_seen") or 0), a.get("first_seen") or 0),
+                NumItem(fmt(a.get("last_seen") or 0), a.get("last_seen") or 0),
+                NumItem(str(a.get("count", 1)), a.get("count", 1)),
+            ]
+            for col, it in enumerate(cells):
+                table.setItem(r, col, it)
+        for col in range(table.columnCount() - 1):
+            table.resizeColumnToContents(col)
+        table.setSortingEnabled(True)
+        table.sortByColumn(0, Qt.DescendingOrder)   # gravità alta in cima
+        # auto-mostra il primo
+        if alerts:
+            self.show_threat_detail(0)
+
+    def show_threat_detail(self, row):
+        it = self.threat_table.item(row, 0)
+        if not it or not self._threat:
+            return
+        idx = it.data(Qt.UserRole)
+        if idx is None or idx >= len(self._threat_view):
+            return
+        a = self._threat_view[idx]
+        ioc = a.get("ioc") or {}
+        tgt = a.get("target") or {}
+        lines = [
+            f"[{a.get('severity','?').upper()}] alert id {a.get('id')}  (count {a.get('count',1)})",
+            f"Primo visto: {fmt(a.get('first_seen') or 0, True)}",
+            f"Ultimo visto: {fmt(a.get('last_seen') or 0, True)}",
+            "",
+            "── IOC ──",
+            f"  tipo         : {ioc.get('type')}",
+            f"  valore       : {ioc.get('value')}",
+            f"  classe       : {ioc.get('class')}",
+            f"  confidence   : {ioc.get('confidence')}",
+            f"  fonti        : {ioc.get('sources')}  (1 = una sola sorgente abuse.ch)",
+            f"  malware/tag  : {ioc.get('malware') or '—'}",
+            "",
+            "── Target ──",
+            f"  kind         : {tgt.get('kind') or '—'}  (dst_ip | src_ip | domain | sha256)",
+            f"  valore       : {tgt.get('value') or '—'}",
+            "",
+            "── Indagine suggerita ──",
+        ]
+        if tgt.get("kind") in ("dst_ip", "src_ip"):
+            lines += [
+                f"  whois {tgt['value']}",
+                f"  getent hosts {tgt['value']}",
+                f"  curl -sS -H 'Auth-Key: <key>' -d 'host={tgt['value']}' "
+                "https://urlhaus-api.abuse.ch/v1/host/ | python3 -m json.tool",
+            ]
+        elif tgt.get("kind") == "domain":
+            lines += [
+                f"  dig {tgt['value']}",
+                f"  curl -sS -H 'Auth-Key: <key>' -d 'host={tgt['value']}' "
+                "https://urlhaus-api.abuse.ch/v1/host/ | python3 -m json.tool",
+            ]
+        elif tgt.get("kind") == "sha256":
+            lines += [
+                f"  curl -sS -H 'Auth-Key: <key>' -d 'hash={tgt['value']}' "
+                "https://mb-api.abuse.ch/api/v1/ | python3 -m json.tool",
+            ]
+        lines += [
+            "",
+            "Allowlist (silenzia questo IOC):",
+            f"  echo '{ (tgt.get('kind') or 'ip').replace('dst_ip','ip').replace('src_ip','ip') } "
+            f"{tgt.get('value') or ioc.get('value')}' | sudo tee -a /etc/auditd-applet/allowlist.conf",
+        ]
+        self.threat_detail.setPlainText("\n".join(lines))
 
     # ── azioni ──
     def mark_seen(self):

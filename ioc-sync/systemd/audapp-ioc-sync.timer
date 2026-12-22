@@ -1,0 +1,13 @@
+[Unit]
+Description=auditd-applet IOC sync — ogni 30 minuti
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+AccuracySec=1min
+RandomizedDelaySec=2min
+Unit=audapp-ioc-sync.service
+Persistent=yes
+
+[Install]
+WantedBy=timers.target

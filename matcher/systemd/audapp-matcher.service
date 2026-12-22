@@ -1,0 +1,38 @@
+[Unit]
+Description=auditd-applet matcher + snapshot per l'applet
+Documentation=file:///usr/local/share/auditd-applet/README.md
+# dopo che ingestor e sync hanno (potenzialmente) scritto dati nuovi
+After=audapp-ingest.service audapp-ingest-audit.service audapp-ioc-sync.service
+
+[Service]
+Type=oneshot
+User=audapp
+Group=audapp
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+Environment=AUDAPP_RUN=/run/auditd-applet
+ExecStart=/usr/bin/python3 -m auditd_ioc_matcher.cli run
+# /run/auditd-applet creata ad ogni avvio del servizio (tmpfs), world-readable
+# così l'applet (utente normale) può leggere snapshot.json.
+RuntimeDirectory=auditd-applet
+RuntimeDirectoryMode=0755
+# oneshot → senza "preserve" la dir sparisce a fine ExecStart; preserve=yes la tiene fino al reboot.
+RuntimeDirectoryPreserve=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet
+ReadOnlyPaths=/etc/auditd-applet
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount

@@ -1,0 +1,34 @@
+[Unit]
+Description=auditd-applet ingestor (nflog + dns)
+Documentation=file:///usr/local/share/auditd-applet/README.md
+After=audapp-firewall-log.service ulogd2.service NetworkManager.service auditd.service
+Wants=ulogd2.service
+
+[Service]
+Type=oneshot
+User=audapp
+Group=adm
+# Python package installato in /usr/local/share/auditd-applet/
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+ExecStart=/usr/bin/python3 -m auditd_ioc.cli ingest nflog
+ExecStart=/usr/bin/python3 -m auditd_ioc.cli ingest dns
+# Audit tail gira SEPARATO come root (vedi audapp-ingest-audit.service), l'ingestor normale non legge audit.log.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet
+ReadOnlyPaths=/var/log/ulog
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount

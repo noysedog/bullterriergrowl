@@ -1,0 +1,6 @@
+{"query_status":"ok","urls":[
+  {"id":1,"url":"http://malicious.example.com/a.exe","host":"malicious.example.com","url_status":"online","date_added":"2026-12-20 15:43:05 UTC","threat":"malware_download","tags":["emotet"]},
+  {"id":2,"url":"http://203.0.113.5/x","host":"203.0.113.5","url_status":"offline","date_added":"2026-12-19 11:00:00 UTC","threat":"malware_download","tags":[]},
+  {"id":3,"url":"http://192.168.1.1/","host":"192.168.1.1","url_status":"online","date_added":"2026-12-20 10:00:00 UTC","threat":"test","tags":[]},
+  {"id":4,"url":"http://bad.local/","host":"bad.local","url_status":"online","date_added":"2026-12-20 10:00:00 UTC","threat":"test","tags":[]}
+]}

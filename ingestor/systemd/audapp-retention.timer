@@ -1,0 +1,10 @@
+[Unit]
+Description=auditd-applet retention — una volta al giorno
+
+[Timer]
+OnCalendar=daily
+Persistent=yes
+Unit=audapp-retention.service
+
+[Install]
+WantedBy=timers.target

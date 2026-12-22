@@ -1,7 +1,7 @@
 {
   "uuid": "auditd-monitor@parrot",
   "name": "Audit Monitor",
-  "description": "Eventi auditd ad alto impatto sulla sicurezza",
-  "version": "1.0",
+  "description": "Eventi auditd ad alto impatto + alert Threat Intel da IOC locali",
+  "version": "2.0.0",
   "max-instances": 1
 }

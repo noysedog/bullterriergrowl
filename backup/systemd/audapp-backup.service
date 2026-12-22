@@ -1,0 +1,31 @@
+[Unit]
+Description=auditd-applet backup events.db + rotate alerts.jsonl
+Documentation=file:///usr/local/share/auditd-applet/README.md
+After=audapp-matcher.service
+
+[Service]
+Type=oneshot
+User=audapp
+Group=audapp
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+Environment=AUDAPP_BACKUP_DIR=/var/backups/auditd-applet
+ExecStart=/usr/bin/python3 -m auditd_ioc_backup.cli run
+ExecStart=/usr/bin/python3 -m auditd_ioc_backup.cli rotate-jsonl
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet /var/backups/auditd-applet
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount

@@ -1,0 +1,11 @@
+[Unit]
+Description=auditd-applet ingestor — ogni 30 secondi
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+Unit=audapp-ingest.service
+
+[Install]
+WantedBy=timers.target

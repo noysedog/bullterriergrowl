@@ -1,0 +1,8 @@
+{"query_status":"ok","data":[
+  {"id":"1","ioc":"evil.example.net","ioc_type":"domain","threat_type":"c2","confidence_level":90,"first_seen":"2026-12-20 15:43:15 UTC","last_seen":null,"malware":"stealer","malware_printable":"Unknown Stealer","tags":["infostealer"]},
+  {"id":"2","ioc":"203.0.113.9:443","ioc_type":"ip:port","threat_type":"c2","confidence_level":80,"first_seen":"2026-12-19 00:00:00 UTC","last_seen":"2026-12-20 00:00:00 UTC","malware":"bot","malware_printable":"Bot","tags":[]},
+  {"id":"3","ioc":"deadbeef0000111122223333444455556666777788889999aaaabbbbccccdddd","ioc_type":"sha256_hash","threat_type":"payload","confidence_level":60,"first_seen":"2026-12-20 10:00:00 UTC","malware_printable":"Dropper","tags":[]},
+  {"id":"4","ioc":"not-a-valid-hash","ioc_type":"sha256_hash","confidence_level":50},
+  {"id":"5","ioc":"http://ok.example.org/path","ioc_type":"url","confidence_level":70,"first_seen":"2026-12-20 10:00:00 UTC","malware_printable":"Phish"},
+  {"id":"6","ioc":"10.0.0.1:22","ioc_type":"ip:port","confidence_level":100}
+]}

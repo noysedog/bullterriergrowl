@@ -1,0 +1,25 @@
+[Unit]
+Description=auditd-applet journal tail (ridondanza alerts.jsonl → syslog)
+After=audapp-matcher.service
+
+[Service]
+Type=oneshot
+User=audapp
+Group=audapp
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+ExecStart=/usr/bin/python3 -m auditd_ioc_backup.cli journal-tail
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet
+PrivateTmp=yes
+PrivateDevices=yes
+# AF_UNIX serve per il socket di journald /dev/log
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=

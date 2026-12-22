@@ -1,0 +1,6 @@
+{"timestamp":"2026-12-20T15:30:00.123456","oob.prefix":"AUDAPP:OUT ","oob.out":"wlp0s20f3","src_ip":"192.168.1.100","dest_ip":"93.184.216.34","src_port":54321,"dest_port":443,"ip.protocol":6}
+{"timestamp":"2026-12-20T15:30:01.000000","oob.prefix":"AUDAPP:IN ","oob.in":"wlp0s20f3","src_ip":"1.1.1.1","dest_ip":"192.168.1.100","src_port":53,"dest_port":12345,"ip.protocol":17}
+{"timestamp":"2026-12-20T15:30:02.500000","oob.prefix":"AUDAPP:OUT ","oob.out":"wlp0s20f3","src_ip":"192.168.1.100","dest_ip":"93.184.216.34","src_port":54322,"dest_port":443,"ip.protocol":6}
+{"timestamp":"2026-12-20T15:30:03.000000","oob.prefix":"OTHER:FOO ","src_ip":"10.0.0.1","dest_ip":"8.8.8.8"}
+not a json line at all
+{"timestamp":"2026-12-20T15:30:05.000000","oob.prefix":"AUDAPP:OUT ","oob.out":"wlp0s20f3","src_ip":"192.168.1.100","dest_ip":"203.0.113.10","src_port":50000,"dest_port":80,"ip.protocol":6}

@@ -1,0 +1,11 @@
+[Unit]
+Description=auditd-applet matcher — ogni minuto
+
+[Timer]
+OnBootSec=45s
+OnUnitActiveSec=60s
+AccuracySec=5s
+Unit=audapp-matcher.service
+
+[Install]
+WantedBy=timers.target

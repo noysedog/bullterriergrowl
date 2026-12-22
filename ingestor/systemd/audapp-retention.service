@@ -1,0 +1,25 @@
+[Unit]
+Description=auditd-applet retention + protezione disco
+Documentation=file:///usr/local/share/auditd-applet/README.md
+
+[Service]
+Type=oneshot
+User=audapp
+Group=audapp
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+ExecStart=/usr/bin/python3 -m auditd_ioc.cli retention \
+          --events-days 7 --alerts-days 60 \
+          --max-bytes 524288000 --min-free-ratio 0.10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=

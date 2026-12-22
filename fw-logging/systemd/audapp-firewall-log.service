@@ -1,0 +1,32 @@
+[Unit]
+Description=auditd-applet — catene NFLOG di logging (M1)
+Documentation=file:///usr/local/share/auditd-applet/README.md
+# Dopo NetworkManager per avere l'ordinamento corretto all'avvio.
+After=network-pre.target NetworkManager.service
+Wants=network-pre.target
+# Prima di ulogd2 così quando ulogd parte le regole esistono già.
+Before=ulogd2.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/auditd-applet/apply-rules.sh
+ExecStop=/usr/local/libexec/auditd-applet/remove-rules.sh
+# Hardening minimo — lo script ha bisogno di CAP_NET_ADMIN (iptables) e CAP_NET_RAW (ipset interno).
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/run
+# iptables ha bisogno di leggere /proc/net e di parlare con il netfilter netlink:
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

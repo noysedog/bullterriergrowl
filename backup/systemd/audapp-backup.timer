@@ -1,0 +1,11 @@
+[Unit]
+Description=auditd-applet backup — una volta al giorno
+
+[Timer]
+OnCalendar=daily
+Persistent=yes
+RandomizedDelaySec=5min
+Unit=audapp-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,36 @@
+[Unit]
+Description=auditd-applet IOC sync (abuse.ch)
+Documentation=file:///usr/local/share/auditd-applet/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=audapp
+Group=audapp
+Environment=PYTHONPATH=/usr/local/share/auditd-applet
+Environment=AUDAPP_DATA=/var/lib/auditd-applet
+Environment=AUDAPP_IOC_KEY_FILE=/etc/auditd-applet/ioc-source.conf
+ExecStart=/usr/bin/python3 -m auditd_ioc_sync.cli run
+# Hardening — L'UNICO servizio dell'intero sistema con accesso di rete.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/auditd-applet
+ReadOnlyPaths=/etc/auditd-applet
+PrivateTmp=yes
+PrivateDevices=yes
+# QUI è l'unica unit con AF_INET/AF_INET6 abilitate.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service @network-io
+SystemCallFilter=~@privileged @resources @mount
+# timeout: 3 feed × max 60s HTTP = ~180s nel caso peggiore con retry
+TimeoutStartSec=300
