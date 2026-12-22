@@ -1,5 +1,9 @@
 # bullterriergrowl
 
+[![Release](https://img.shields.io/github/v/release/noysedog/bullterriergrowl?sort=semver)](https://github.com/noysedog/bullterriergrowl/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Debian%2013%20%7C%20Parrot%207-informational)](#requisiti)
+
 > English version: [README.md](README.md)
 
 
